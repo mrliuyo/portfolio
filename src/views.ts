@@ -1,4 +1,4 @@
-import { CATEGORIES, PROJECTS, SITE, type Project } from './data';
+import { CATEGORIES, HERO, PROJECTS, SITE, type Project } from './data';
 import { esc, href, wrap } from './router';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -13,22 +13,28 @@ function card(p: Project, i: number) {
   </a>`;
 }
 
+// every character in its own clipped box, rising one after another
+const wave = (t: string) =>
+  [...t].map((c, i) => `<span class="w"><span style="transition-delay:${(i / 30).toFixed(3)}s">${esc(c)}</span></span>`).join('');
+const ARROW = `<path d="M20 17l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+
 export function homeView() {
-  const bg = PROJECTS.flatMap(p => p.images.map(i => i.src));
   return `
-  <section class="hero">
-    <div class="hero-bg">${bg.map((s, i) => `<img src="${s}" alt="" class="${i === 0 ? 'on' : ''}">`).join('')}</div>
-    <div class="hero-text">
-      <p class="eyebrow">Portfolio</p>
-      <h1>${esc(SITE.tagline)}</h1>
-      <p class="lead">${esc(SITE.intro)}</p>
-      <a class="btn" href="${href.projects()}">看全部作品 →</a>
+  <section class="hs curtain" aria-roledescription="輪播" aria-label="精選作品">
+    <div class="hs-images"><div class="hs-track">${HERO.map(s =>
+      `<div class="hs-slide"><div class="hs-img" style="background-image:url('${s.image}')"></div></div>`).join('')}</div></div>
+    <div class="hs-caps">${HERO.map((s, i) => `
+      <div class="hs-cap" aria-hidden="${i ? 'true' : 'false'}">
+        <p class="hs-year du"><span>${s.year}年</span></p>
+        <h1 class="hs-title" aria-label="${esc(s.title)}">${wave(s.title)}</h1>
+        <p class="hs-desc du"><span>${esc(s.desc)}</span></p>
+        <a class="hs-more du" href="${href.project(s.slug)}" tabindex="${i ? -1 : 0}"><span>詳細內容<i class="circ">→</i></span></a>
+      </div>`).join('')}</div>
+    <div class="hs-ctrl">
+      <button class="hs-nav hs-prev" type="button" aria-label="上一張"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="22.5"/><g transform="rotate(180 23 23)">${ARROW}</g></svg></button>
+      <div class="hs-dots">${HERO.map((_, i) => `<button type="button" aria-label="第 ${i + 1} 張"></button>`).join('')}</div>
+      <button class="hs-nav hs-next" type="button" aria-label="下一張"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="22.5"/><circle class="ring" cx="23" cy="23" r="22.5"/>${ARROW}</svg></button>
     </div>
-    <div class="hero-scroll">Scroll</div>
-  </section>
-  <section class="wrap">
-    <div class="sec-head"><p class="num">01 —</p><h2>精選作品</h2></div>
-    <div class="grid">${PROJECTS.map(card).join('')}</div>
   </section>`;
 }
 
@@ -150,17 +156,20 @@ export function notFoundView() {
 export function shell() {
   const links = [['作品', href.projects()], ['關於', href.about()], ['聯絡', href.contact()]];
   return `
+  <div class="pre" aria-hidden="true"><div class="pre-wrap"><b class="pre-logo">${esc(SITE.short)}</b><div class="pre-bar"><span></span></div></div></div>
   <header class="top">
-    <a class="logo" href="${href.home()}">${esc(SITE.short)}</a>
-    <button class="burger" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+    <a class="logo" href="${href.home()}"><span class="logo-a">${esc(SITE.short)}</span><span class="logo-b" aria-hidden="true">${esc(SITE.short)}</span></a>
+    <button class="burger" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="menu"><span class="b-a">選單</span><span class="b-b" aria-hidden="true">關閉</span></button>
   </header>
-  <div class="menu" id="menu" hidden>
-    <nav>${links.map(([t, h], i) => `<a href="${h}"><small>${pad(i + 1)}</small>${t}</a>`).join('')}</nav>
+  <div class="menu" id="menu" inert>
+    <nav class="menu-list">${links.map(([t, h], i) => `<a href="${h}"><span><small>${pad(i + 1)}</small>${t}</span></a>`).join('')}</nav>
     <div class="menu-foot">
       <a href="mailto:${SITE.email}">${esc(SITE.email)}</a>
       ${SITE.social.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join('')}
     </div>
   </div>
+  <div class="ef" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
   <main id="page"></main>
   <footer class="foot wrap">
     <div><b>${esc(SITE.name)}</b><p>${esc(SITE.tagline)}</p></div>

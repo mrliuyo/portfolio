@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { esc, href, parseRoute, wrap } from '../src/router';
-import { CATEGORIES, PROJECTS } from '../src/data';
+import { CATEGORIES, HERO, PROJECTS } from '../src/data';
 
 describe('router', () => {
   it('parses every route', () => {
@@ -38,6 +38,13 @@ describe('data', () => {
     for (const p of PROJECTS)
       for (const src of [p.cover, ...p.images.map(i => i.src)])
         expect(existsSync(resolve(__dirname, '../public', src.replace(/^\.\//, ''))), src).toBe(true);
+  });
+  it('home slides point at real projects and real images', () => {
+    expect(HERO.length).toBeGreaterThan(1);
+    for (const h of HERO) {
+      expect(PROJECTS.some(p => p.slug === h.slug), h.slug).toBe(true);
+      expect(existsSync(resolve(__dirname, '../public', h.image.replace(/^\.\//, ''))), h.image).toBe(true);
+    }
   });
   it('every project has a summary, at least one section and one image', () => {
     for (const p of PROJECTS) {
