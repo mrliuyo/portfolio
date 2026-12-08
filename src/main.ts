@@ -1,7 +1,9 @@
 import './style.css';
-import { HERO, PROJECTS, SITE } from './data';
+import { adminView, mountAdmin } from './admin';
+import { setMeta } from './seo';
+import { addMessage, content } from './store';
 import { parseRoute, wrap } from './router';
-import { aboutView, contactView, homeView, notFoundView, projectsView, projectView, shell } from './views';
+import { aboutView, chrome, contactView, homeView, notFoundView, projectsView, projectView, shell } from './views';
 
 const app = document.getElementById('app')!;
 app.innerHTML = shell();
@@ -18,7 +20,7 @@ async function intro() {
   const pre = $('.pre');
   document.body.classList.add('no-scroll');
   const firstRoute = parseRoute(location.hash).name;
-  await loadImages(firstRoute === 'home' ? HERO.map(h => h.image) : []);
+  await loadImages(firstRoute === 'home' ? content.hero.map(h => h.image) : []);
   pre.classList.add('go');                 // logo: 1.2s
   await wait(700);
   pre.classList.add('fill');               // bar: 1s, starts 0.5s before the logo ends
@@ -106,6 +108,7 @@ function heroSlider(root: HTMLElement, signal: AbortSignal) {
   const imgs = [...root.querySelectorAll<HTMLElement>('.hs-img')];
   const caps = [...root.querySelectorAll<HTMLElement>('.hs-cap')];
   const dots = [...root.querySelectorAll<HTMLButtonElement>('.hs-dots button')];
+  if (!imgs.length) return;
   const n = imgs.length, SPEED = 1200, DELAY = 6000, PARALLAX = 0.7;
   let i = 0, animating = false, started = false, autoT = 0, endT = 0;
 
@@ -228,12 +231,20 @@ function contactForm(signal: AbortSignal) {
   if (!f) return;
   f.addEventListener('submit', e => {
     e.preventDefault();
-    const name = (f.elements.namedItem('name') as HTMLInputElement).value.trim();
-    const msg = (f.elements.namedItem('msg') as HTMLTextAreaElement).value.trim();
+    const get = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
+    const name = get('name'), contact = get('contact'), msg = get('msg');
     f.classList.toggle('err', !name || !msg);
     if (!name || !msg) return;
-    location.href = `mailto:${SITE.email}?subject=${encodeURIComponent('來自作品集網站：' + name)}&body=${encodeURIComponent(msg)}`;
+    addMessage({ name, contact, msg });
+    f.reset();
+    $('.form-note', f).textContent = '已送出，謝謝！（DEMO：訊息存在這台電腦，後台「訊息」看得到）';
   }, { signal });
+}
+
+function refreshChrome() {
+  $('.logo').innerHTML = chrome.logo();
+  $('.menu-foot').innerHTML = chrome.menuFoot();
+  $('.foot').innerHTML = chrome.foot();
 }
 
 function render() {
@@ -241,30 +252,52 @@ function render() {
   pageAc = new AbortController();
   const signal = pageAc.signal;
   const r = parseRoute(location.hash);
-  let title = SITE.name;
+  const S = content.site;
+  const site = (t: string) => `${t}｜${S.name}`;
+  let title = S.name, desc = `${S.tagline} ${S.intro}`, image = content.hero[0]?.image ?? content.projects[0]?.cover;
   let html: string;
   if (r.name === 'home') html = homeView();
-  else if (r.name === 'projects') { html = projectsView(r.category); title = `作品｜${SITE.name}`; }
+  else if (r.name === 'projects') { html = projectsView(r.category); title = site('作品'); }
   else if (r.name === 'project') {
-    const p = PROJECTS.find(x => x.slug === r.slug);
+    const p = content.projects.find(x => x.slug === r.slug);
     html = p ? projectView(p) : notFoundView();
-    title = p ? `${p.title}｜${SITE.name}` : `找不到頁面｜${SITE.name}`;
+    title = site(p ? p.title : '找不到頁面');
+    if (p) { desc = p.summary; image = p.cover; }
   }
-  else if (r.name === 'about') { html = aboutView(); title = `關於｜${SITE.name}`; }
-  else if (r.name === 'contact') { html = contactView(); title = `聯絡｜${SITE.name}`; }
-  else { html = notFoundView(); title = `找不到頁面｜${SITE.name}`; }
+  else if (r.name === 'about') { html = aboutView(); title = site('關於'); }
+  else if (r.name === 'contact') { html = contactView(); title = site('聯絡'); }
+  else if (r.name === 'admin') { html = ''; title = site('後台 DEMO'); }
+  else { html = notFoundView(); title = site('找不到頁面'); }
 
   page.innerHTML = `<div class="view">${html}</div>`;
-  document.title = title;
   document.body.dataset.route = r.name;
+  setMeta({ title, description: desc, image, noindex: r.name === 'admin' || r.name === 'notfound' });
+  refreshChrome();
   window.scrollTo(0, 0);
+
+  if (r.name === 'admin') {
+    // the admin redraws itself in place (no page sweep, scroll kept) after every change
+    const box = $('.view', page);
+    let sub = new AbortController();
+    const draw = () => {
+      sub.abort(); sub = new AbortController();
+      const y = scrollY;
+      box.innerHTML = adminView(r.tab);
+      mountAdmin(box, r.tab, sub.signal, draw);
+      refreshChrome();
+      scrollTo(0, y);
+    };
+    signal.addEventListener('abort', () => sub.abort());
+    draw();
+    return;
+  }
 
   const hs = page.querySelector<HTMLElement>('.hs');
   if (hs) heroSlider(hs, signal);
   reveal(signal);
   contactForm(signal);
   if (r.name === 'project') {
-    const p = PROJECTS.find(x => x.slug === r.slug);
+    const p = content.projects.find(x => x.slug === r.slug);
     const s = page.querySelector<HTMLElement>('.slider');
     if (p && s) slider(s, p.images, signal);
     page.querySelector('.cover img')?.addEventListener('click', () => p && lbOpen(p.images, 0), { signal });
@@ -275,6 +308,8 @@ function render() {
 let navTok = 0;
 window.addEventListener('hashchange', () => {
   const tok = ++navTok;
+  // switching between admin tabs is instant
+  if (document.body.dataset.route === 'admin' && parseRoute(location.hash).name === 'admin') { render(); return; }
   playEf();
   setTimeout(() => { if (tok === navTok) render(); }, 500);
 });

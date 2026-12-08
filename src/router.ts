@@ -5,7 +5,10 @@ export type Route =
   | { name: 'project'; slug: string }
   | { name: 'about' }
   | { name: 'contact' }
+  | { name: 'admin'; tab: string }
   | { name: 'notfound' };
+
+export const ADMIN_TABS = ['dashboard', 'site', 'projects', 'hero', 'messages', 'data'] as const;
 
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#/, '');
@@ -18,6 +21,10 @@ export function parseRoute(hash: string): Route {
   }
   if (parts.length === 1 && parts[0] === 'about') return { name: 'about' };
   if (parts.length === 1 && parts[0] === 'contact') return { name: 'contact' };
+  if (parts[0] === 'admin' && parts.length <= 2) {
+    const tab = parts[1] ?? 'dashboard';
+    if ((ADMIN_TABS as readonly string[]).includes(tab)) return { name: 'admin', tab };
+  }
   return { name: 'notfound' };
 }
 
@@ -27,6 +34,7 @@ export const href = {
   project: (slug: string) => `#/projects/${encodeURIComponent(slug)}`,
   about: () => '#/about',
   contact: () => '#/contact',
+  admin: (tab = 'dashboard') => (tab === 'dashboard' ? '#/admin' : `#/admin/${tab}`),
 };
 
 /** Index of the previous / next item, wrapping around. */

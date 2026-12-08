@@ -39,14 +39,14 @@ export const PROJECTS: Project[] = [
     category: '互動藝術',
     year: 2026,
     tech: ['PixiJS v8', 'TypeScript', 'Vite'],
-    cover: img('pillar-camellia-front.png'),
+    cover: img('pillar-camellia-front.webp'),
     images: [
-      { src: img('pillar-camellia-front.png'), caption: '茶花｜正面・動能' },
-      { src: img('pillar-camellia-back.png'), caption: '茶花｜背面・承載' },
-      { src: img('pillar-tung-front.png'), caption: '油桐花｜正面・動能' },
-      { src: img('pillar-tung-back.png'), caption: '油桐花｜背面・承載' },
-      { src: img('pillar-camellia-front-2.png'), caption: '茶花｜另一種排列' },
-      { src: img('pillar-tung-front-2.png'), caption: '油桐花｜另一種排列' },
+      { src: img('pillar-camellia-front.webp'), caption: '茶花｜正面・動能' },
+      { src: img('pillar-camellia-back.webp'), caption: '茶花｜背面・承載' },
+      { src: img('pillar-tung-front.webp'), caption: '油桐花｜正面・動能' },
+      { src: img('pillar-tung-back.webp'), caption: '油桐花｜背面・承載' },
+      { src: img('pillar-camellia-front-2.webp'), caption: '茶花｜另一種排列' },
+      { src: img('pillar-tung-front-2.webp'), caption: '油桐花｜另一種排列' },
     ],
     summary: '一根會開花的橋柱。正面是被風推著往上長的幾何花景，背面是藍染暈開、透出客家花布的安靜花景。每一次打開，排列都不一樣。',
     sections: [
@@ -85,10 +85,10 @@ export const PROJECTS: Project[] = [
     category: '遊戲',
     year: 2026,
     tech: ['PixiJS v8', 'TypeScript', 'Vitest'],
-    cover: img('sudoku-play.png'),
+    cover: img('sudoku-play.webp'),
     images: [
-      { src: img('sudoku-play.png'), caption: '遊戲中：錯誤標紅、筆記、相同數字高亮' },
-      { src: img('sudoku-win.png'), caption: '完成畫面：用時與錯誤次數' },
+      { src: img('sudoku-play.webp'), caption: '遊戲中：錯誤標紅、筆記、相同數字高亮' },
+      { src: img('sudoku-win.webp'), caption: '完成畫面：用時與錯誤次數' },
     ],
     summary: '從出題、解題到畫面都自己寫的數獨。每一題都用求解器確認只有一個解，深色介面，手機也能玩。',
     sections: [
@@ -105,7 +105,6 @@ export const PROJECTS: Project[] = [
       },
     ],
     live: 'https://mrliuyo.github.io/sudoku/',
-    embed: false,
     repo: 'https://github.com/mrliuyo/sudoku',
   },
 ];
@@ -113,10 +112,10 @@ export const PROJECTS: Project[] = [
 // Home page full-screen slider: one slide each, linking to a project.
 export interface HeroSlide { slug: string; image: string; year: number; title: string; desc: string }
 export const HERO: HeroSlide[] = [
-  { slug: 'flower-pillars', image: img('pillar-camellia-front.png'), year: 2026, title: '花開橋柱｜茶花・正面', desc: '斜向的幾何色塊被風推著往上長，茶花從下往上依序綻放。整根柱子由程式即時畫出，每次打開都不一樣。' },
-  { slug: 'flower-pillars', image: img('pillar-tung-back.png'), year: 2026, title: '花開橋柱｜油桐花・背面', desc: '靛藍由淺到深的藍染底，白化區塊裡透出原創花布紋樣，五月雪一直落下。' },
-  { slug: 'flower-pillars', image: img('pillar-tung-front-2.png'), year: 2026, title: '花開橋柱｜油桐花・另一種排列', desc: '同一套規則、不同的亂數種子，長出另一根柱子。滑鼠就是風向，點一下開出新的花。' },
-  { slug: 'sudoku', image: img('sudoku-play.png'), year: 2026, title: '數獨｜三種難度、保證唯一解', desc: '從出題、解題到畫面都自己寫。每一題都用求解器確認只有一個解，深色介面，手機也能玩。' },
+  { slug: 'flower-pillars', image: img('pillar-camellia-front.webp'), year: 2026, title: '花開橋柱｜茶花・正面', desc: '斜向的幾何色塊被風推著往上長，茶花從下往上依序綻放。整根柱子由程式即時畫出，每次打開都不一樣。' },
+  { slug: 'flower-pillars', image: img('pillar-tung-back.webp'), year: 2026, title: '花開橋柱｜油桐花・背面', desc: '靛藍由淺到深的藍染底，白化區塊裡透出原創花布紋樣，五月雪一直落下。' },
+  { slug: 'flower-pillars', image: img('pillar-tung-front-2.webp'), year: 2026, title: '花開橋柱｜油桐花・另一種排列', desc: '同一套規則、不同的亂數種子，長出另一根柱子。滑鼠就是風向，點一下開出新的花。' },
+  { slug: 'sudoku', image: img('sudoku-play.webp'), year: 2026, title: '數獨｜三種難度、保證唯一解', desc: '從出題、解題到畫面都自己寫。每一題都用求解器確認只有一個解，深色介面，手機也能玩。' },
 ];
 
 export const CATEGORIES =['全部', ...Array.from(new Set(PROJECTS.map(p => p.category)))];

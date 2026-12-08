@@ -1,0 +1,6 @@
+# Template: search engines only read robots.txt at the root of a domain
+# (e.g. https://client.com/robots.txt). On a GitHub Pages sub-path like this one it is ignored.
+User-agent: *
+Allow: /
+
+Sitemap: https://mrliuyo.github.io/portfolio/sitemap.xml

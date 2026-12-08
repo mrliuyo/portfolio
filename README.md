@@ -13,6 +13,22 @@
 - 關於、聯絡頁（表單會開啟郵件程式，不需要後端）
 - 手機版排版
 
+## 後台 DEMO
+
+網址後面加 `#/admin`（頁尾也有「後台 DEMO」連結），密碼 `demo`。
+
+- 網站設定、作品（新增／編輯／排序／刪除）、圖片上傳（自動縮成 1600 px 的 WebP）、首頁輪播、聯絡表單訊息、匯出／匯入備份、還原預設
+- **只是示範**：資料存在這個瀏覽器的 localStorage，別人看不到；登入也不是真的保護。正式交給客戶要換成伺服器端的後台
+
+幫別人架網站要準備什麼、後台怎麼選、SEO 和速度優化：見 [docs/接案準備清單.md](docs/接案準備清單.md)。
+
+## 網站優化
+
+- 每一頁有自己的標題和描述，後台不讓搜尋引擎收錄（`src/seo.ts`）
+- 分享預覽卡片、結構化資料、favicon（`index.html`、`public/og.jpg`）
+- `public/sitemap.xml`、`public/robots.txt`
+- 圖片：原始檔放在 `raw/works/`，執行 `npm run images` 轉成 WebP 到 `public/works/`（1040 KB → 199 KB），同時產生分享圖
+
 ## 改內容
 
 只要改 `src/data.ts`：

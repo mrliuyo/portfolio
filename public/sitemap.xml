@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hash pages (#/projects …) are one URL to search engines, so only the home page is listed.
+     A real client site should use normal paths (/projects/sudoku) with pre-rendered HTML; see docs. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://mrliuyo.github.io/portfolio/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
+</urlset>

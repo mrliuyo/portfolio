@@ -1,12 +1,14 @@
-import { CATEGORIES, HERO, PROJECTS, SITE, type Project } from './data';
+import type { Project } from './data';
 import { esc, href, wrap } from './router';
+import { categories, content, safeUrl } from './store';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const url = (u: string | undefined) => esc(safeUrl(u ?? ''));
 
 function card(p: Project, i: number) {
   return `
   <a class="card reveal" href="${href.project(p.slug)}" style="--d:${i * 80}ms">
-    <div class="card-img"><img src="${p.cover}" alt="${esc(p.title)}" loading="lazy"></div>
+    <div class="card-img">${p.cover ? `<img src="${url(p.cover)}" alt="${esc(p.title)}" loading="lazy" decoding="async">` : ''}</div>
     <div class="card-meta"><span>${esc(p.category)}</span><span>${p.year}</span></div>
     <h3>${esc(p.title)}</h3>
     <p>${esc(p.subtitle)}</p>
@@ -19,10 +21,14 @@ const wave = (t: string) =>
 const ARROW = `<path d="M20 17l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export function homeView() {
+  const HERO = content.hero;
+  if (!HERO.length) return `
+  <header class="page-head wrap"><p class="eyebrow">${esc(content.site.short)}</p><h1>${esc(content.site.tagline)}</h1></header>
+  <section class="wrap"><a class="btn" href="${href.projects()}">看作品 →</a></section>`;
   return `
   <section class="hs curtain" aria-roledescription="輪播" aria-label="精選作品">
     <div class="hs-images"><div class="hs-track">${HERO.map(s =>
-      `<div class="hs-slide"><div class="hs-img" style="background-image:url('${s.image}')"></div></div>`).join('')}</div></div>
+      `<div class="hs-slide"><div class="hs-img" style="background-image:url(${url(s.image)})"></div></div>`).join('')}</div></div>
     <div class="hs-caps">${HERO.map((s, i) => `
       <div class="hs-cap" aria-hidden="${i ? 'true' : 'false'}">
         <p class="hs-year du"><span>${s.year}年</span></p>
@@ -39,6 +45,7 @@ export function homeView() {
 }
 
 export function projectsView(category: string | null) {
+  const PROJECTS = content.projects, CATEGORIES = categories();
   const cat = category && CATEGORIES.includes(category) ? category : '全部';
   const list = cat === '全部' ? PROJECTS : PROJECTS.filter(p => p.category === cat);
   return `
@@ -53,6 +60,7 @@ export function projectsView(category: string | null) {
 }
 
 export function projectView(p: Project) {
+  const PROJECTS = content.projects;
   const i = PROJECTS.indexOf(p), n = PROJECTS.length;
   const prev = PROJECTS[wrap(i - 1, n)], next = PROJECTS[wrap(i + 1, n)];
   let sec = 0;
@@ -64,11 +72,11 @@ export function projectView(p: Project) {
     <dl class="meta">
       <div><dt>類別</dt><dd><a href="${href.projects(p.category)}">${esc(p.category)}</a></dd></div>
       <div><dt>年份</dt><dd>${p.year}</dd></div>
-      <div><dt>技術</dt><dd>${p.tech.map(esc).join('・')}</dd></div>
-      ${p.live ? `<div><dt>線上</dt><dd><a href="${p.live}" target="_blank" rel="noopener">開啟 ↗</a></dd></div>` : ''}
+      ${p.tech.length ? `<div><dt>技術</dt><dd>${p.tech.map(esc).join('・')}</dd></div>` : ''}
+      ${p.live ? `<div><dt>線上</dt><dd><a href="${url(p.live)}" target="_blank" rel="noopener">開啟 ↗</a></dd></div>` : ''}
     </dl>
   </header>
-  <figure class="cover wrap"><img src="${p.cover}" alt="${esc(p.title)}" data-open="0"></figure>
+  ${p.cover ? `<figure class="cover wrap"><img src="${url(p.cover)}" alt="${esc(p.title)}" data-open="0"></figure>` : ''}
 
   <section class="wrap detail">
     <div class="sec-head"><p class="num">${num()}</p><h2>專案說明</h2></div>
@@ -78,10 +86,11 @@ export function projectView(p: Project) {
     </div>
   </section>
 
+  ${p.images.length ? `
   <section class="wrap detail">
     <div class="sec-head"><p class="num">${num()}</p><h2>作品圖片</h2></div>
     <div class="slider" tabindex="0" aria-roledescription="輪播" aria-label="作品圖片">
-      <div class="track">${p.images.map((im, k) => `<figure class="slide"><img src="${im.src}" alt="${esc(im.caption)}" data-open="${k}" loading="lazy"></figure>`).join('')}</div>
+      <div class="track">${p.images.map((im, k) => `<figure class="slide"><img src="${url(im.src)}" alt="${esc(im.caption)}" data-open="${k}" loading="lazy" decoding="async"></figure>`).join('')}</div>
       <div class="slider-bar">
         <p class="slider-cap" aria-live="polite"></p>
         <span class="slider-count"></span>
@@ -89,20 +98,21 @@ export function projectView(p: Project) {
         <button class="sq next" type="button" aria-label="下一張">→</button>
       </div>
     </div>
-  </section>
+  </section>` : ''}
 
   ${p.live ? `
   <section class="wrap detail">
     <div class="sec-head"><p class="num">${num()}</p><h2>線上體驗</h2></div>
-    ${p.embed ? `<div class="embed"><iframe src="${p.live}" title="${esc(p.title)}" loading="lazy"></iframe></div>` : ''}
-    <p class="actions"><a class="btn" href="${p.live}" target="_blank" rel="noopener">在新分頁開啟 ↗</a>${p.repo ? `<a class="btn ghost" href="${p.repo}" target="_blank" rel="noopener">原始碼 ↗</a>` : ''}</p>
+    ${p.embed ? `<div class="embed"><iframe src="${url(p.live)}" title="${esc(p.title)}" loading="lazy"></iframe></div>` : ''}
+    <p class="actions"><a class="btn" href="${url(p.live)}" target="_blank" rel="noopener">在新分頁開啟 ↗</a>${p.repo ? `<a class="btn ghost" href="${url(p.repo)}" target="_blank" rel="noopener">原始碼 ↗</a>` : ''}</p>
   </section>` : ''}
 
+  ${n > 1 ? `
   <nav class="pager wrap" aria-label="其他作品">
     <a href="${href.project(prev.slug)}" class="pg prev"><span>← 上一個作品</span><b>${esc(prev.title)}</b></a>
     <a href="${href.projects()}" class="pg back">返回列表</a>
     <a href="${href.project(next.slug)}" class="pg next"><span>下一個作品 →</span><b>${esc(next.title)}</b></a>
-  </nav>`;
+  </nav>` : `<nav class="pager wrap"><a href="${href.projects()}" class="pg back">返回列表</a></nav>`}`;
 }
 
 export function aboutView() {
@@ -111,7 +121,7 @@ export function aboutView() {
   <section class="wrap detail">
     <div class="sec-head"><p class="num">01 —</p><h2>我是誰</h2></div>
     <div class="prose">
-      <p class="lead">${esc(SITE.intro)}</p>
+      <p class="lead">${esc(content.site.intro)}</p>
       <p>這裡的作品都在瀏覽器裡跑：打開網址就能玩、能互動。比起一張靜態截圖，我更喜歡讓人親手動一動。</p>
     </div>
   </section>
@@ -126,23 +136,29 @@ export function aboutView() {
   </section>`;
 }
 
+const socialLinks = (arrow: boolean) =>
+  content.site.social.map(s => `<a href="${url(s.url)}" target="_blank" rel="noopener">${esc(s.label)}${arrow ? ' ↗' : ''}</a>`).join('');
+const mail = () => `<a href="mailto:${esc(content.site.email)}">${esc(content.site.email)}</a>`;
+
 export function contactView() {
+  const S = content.site;
   return `
   <header class="page-head wrap"><p class="eyebrow">Contact</p><h1>聯絡</h1></header>
   <section class="wrap contact">
     <div class="prose">
       <p class="lead">想合作、想聊作品，或只是想打聲招呼，都歡迎。</p>
       <dl class="meta col">
-        <div><dt>Email</dt><dd><a href="mailto:${SITE.email}">${esc(SITE.email)}</a></dd></div>
-        <div><dt>所在地</dt><dd>${esc(SITE.location)}</dd></div>
-        ${SITE.social.map(s => `<div><dt>${esc(s.label)}</dt><dd><a href="${s.url}" target="_blank" rel="noopener">${esc(s.url.replace(/^https?:\/\//, ''))} ↗</a></dd></div>`).join('')}
+        <div><dt>Email</dt><dd>${mail()}</dd></div>
+        <div><dt>所在地</dt><dd>${esc(S.location)}</dd></div>
+        ${S.social.map(s => `<div><dt>${esc(s.label)}</dt><dd><a href="${url(s.url)}" target="_blank" rel="noopener">${esc(s.url.replace(/^https?:\/\//, ''))} ↗</a></dd></div>`).join('')}
       </dl>
     </div>
     <form class="form" novalidate>
-      <label>你的名字<input name="name" required autocomplete="name"></label>
-      <label>想說的話<textarea name="msg" rows="6" required></textarea></label>
-      <button class="btn" type="submit">用 Email 寄出 →</button>
-      <p class="form-note">按下後會開啟你的郵件程式，內容已經填好，確認後再寄出。</p>
+      <label>你的名字<input name="name" required autocomplete="name" maxlength="60"></label>
+      <label>怎麼聯絡你（Email 或電話，選填）<input name="contact" autocomplete="email" maxlength="120"></label>
+      <label>想說的話<textarea name="msg" rows="6" required maxlength="2000"></textarea></label>
+      <button class="btn" type="submit">送出 →</button>
+      <p class="form-note" aria-live="polite">DEMO：訊息只會存在這台電腦的瀏覽器裡，可以到後台「訊息」查看。正式上線要改接表單服務或自己的後端。</p>
     </form>
   </section>`;
 }
@@ -153,29 +169,32 @@ export function notFoundView() {
   <section class="wrap"><a class="btn" href="${href.home()}">回首頁 →</a></section>`;
 }
 
+/** Parts of the page frame that show site settings; redrawn on every page change so admin edits appear at once. */
+export const chrome = {
+  logo: () => `<span class="logo-a">${esc(content.site.short)}</span><span class="logo-b" aria-hidden="true">${esc(content.site.short)}</span>`,
+  menuFoot: () => `${mail()}${socialLinks(true)}`,
+  foot: () => `
+    <div><b>${esc(content.site.name)}</b><p>${esc(content.site.tagline)}</p></div>
+    <div>${mail()}${socialLinks(false)}<a href="${href.admin()}" class="foot-admin">後台 DEMO</a></div>
+    <p class="copy">© ${new Date().getFullYear()} ${esc(content.site.name)}</p>`,
+};
+
 export function shell() {
   const links = [['作品', href.projects()], ['關於', href.about()], ['聯絡', href.contact()]];
   return `
-  <div class="pre" aria-hidden="true"><div class="pre-wrap"><b class="pre-logo">${esc(SITE.short)}</b><div class="pre-bar"><span></span></div></div></div>
+  <div class="pre" aria-hidden="true"><div class="pre-wrap"><b class="pre-logo">${esc(content.site.short)}</b><div class="pre-bar"><span></span></div></div></div>
   <header class="top">
-    <a class="logo" href="${href.home()}"><span class="logo-a">${esc(SITE.short)}</span><span class="logo-b" aria-hidden="true">${esc(SITE.short)}</span></a>
+    <a class="logo" href="${href.home()}">${chrome.logo()}</a>
     <button class="burger" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="menu"><span class="b-a">選單</span><span class="b-b" aria-hidden="true">關閉</span></button>
   </header>
   <div class="menu" id="menu" inert>
     <nav class="menu-list">${links.map(([t, h], i) => `<a href="${h}"><span><small>${pad(i + 1)}</small>${t}</span></a>`).join('')}</nav>
-    <div class="menu-foot">
-      <a href="mailto:${SITE.email}">${esc(SITE.email)}</a>
-      ${SITE.social.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join('')}
-    </div>
+    <div class="menu-foot">${chrome.menuFoot()}</div>
   </div>
   <div class="ef" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"></div>
   <main id="page"></main>
-  <footer class="foot wrap">
-    <div><b>${esc(SITE.name)}</b><p>${esc(SITE.tagline)}</p></div>
-    <div><a href="mailto:${SITE.email}">${esc(SITE.email)}</a>${SITE.social.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join('')}</div>
-    <p class="copy">© ${new Date().getFullYear()} ${esc(SITE.name)}</p>
-  </footer>
+  <footer class="foot wrap">${chrome.foot()}</footer>
   <div class="lightbox" hidden role="dialog" aria-modal="true" aria-label="放大圖片">
     <button class="lb-close" type="button" aria-label="關閉">×</button>
     <button class="sq lb-prev" type="button" aria-label="上一張">←</button>
